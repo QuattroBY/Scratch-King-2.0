@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Счастливый билет</title>
     <script src="https://telegram.org"></script>
+    <script src="https://jsdelivr.net"></script>
     <style>
         :root {
             --bg-color: var(--tg-theme-bg-color, #18222d);
@@ -14,58 +15,45 @@
             --card-bg: var(--tg-theme-secondary-bg-color, #23303f);
         }
         body {
-            margin: 0;
-            padding: 20px;
+            margin: 0; padding: 16px;
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: space-between;
-            min-height: 100vh;
-            box-sizing: border-box;
-            user-select: none;
-            -webkit-user-select: none;
+            background-color: var(--bg-color); color: var(--text-color);
+            display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+            min-height: 100vh; box-sizing: border-box; user-select: none; -webkit-user-select: none;
         }
         .header {
-            width: 100%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background: var(--card-bg);
-            padding: 15px 20px;
-            border-radius: 16px;
-            box-sizing: border-box;
-            font-size: 18px;
-            font-weight: bold;
+            width: 100%; display: flex; justify-content: space-between; align-items: center;
+            background: var(--card-bg); padding: 12px 18px; border-radius: 16px;
+            box-sizing: border-box; font-size: 16px; font-weight: bold;
         }
-        .balance { color: #ffd700; }
+        .user-info { display: flex; align-items: center; gap: 8px; }
+        .balance { color: #ffd700; font-size: 18px; }
+        .tabs {
+            display: flex; gap: 8px; width: 100%; max-width: 320px; margin: 10px 0;
+        }
+        .tab {
+            flex: 1; padding: 10px 4px; border-radius: 12px; border: 2px solid transparent;
+            background: var(--card-bg); color: var(--text-color); text-align: center;
+            font-size: 13px; font-weight: bold; cursor: pointer; transition: 0.2s;
+        }
+        .tab.active { border-color: #ffd700; background: rgba(255, 215, 0, 0.15); }
+        .tab span { display: block; font-size: 11px; opacity: 0.7; margin-top: 2px; }
         .ticket-container {
-            position: relative;
-            width: 300px;
-            height: 200px;
-            border-radius: 20px;
-            overflow: hidden;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
-            background: linear-gradient(135deg, #2b5876 0%, #4e4376 100%);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
+            position: relative; width: 300px; height: 200px; border-radius: 20px; overflow: hidden;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            transition: background 0.3s;
         }
+        .theme-bronze { background: linear-gradient(135deg, #614385 0%, #516395 100%); }
+        .theme-silver { background: linear-gradient(135deg, #2b5876 0%, #4e4376 100%); }
+        .theme-gold { background: linear-gradient(135deg, #b78628 0%, #dba514 100%); }
         .prize-layer {
-            position: absolute;
-            top: 0; left: 0; width: 100%; height: 100%;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            z-index: 1;
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            text-align: center; z-index: 1;
         }
-        .symbols { font-size: 48px; letter-spacing: 10px; margin-bottom: 10px; }
-        .prize-text { font-size: 20px; font-weight: bold; color: #ffd700; }
+        .symbols { font-size: 46px; letter-spacing: 8px; margin-bottom: 10px; }
+        .prize-text { font-size: 20px; font-weight: bold; color: #ffffff; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
         canvas { position: absolute; top: 0; left: 0; z-index: 2; cursor: pointer; touch-action: none; }
         .controls { width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 10px; }
         button {
@@ -74,17 +62,24 @@
             font-size: 16px; font-weight: bold; cursor: pointer; transition: opacity 0.2s;
         }
         button:disabled { opacity: 0.5; cursor: not-allowed; }
-        .hint { text-align: center; font-size: 14px; opacity: 0.7; margin-top: 10px; }
+        .hint { text-align: center; font-size: 14px; opacity: 0.8; margin-top: 10px; min-height: 20px; }
     </style>
 </head>
 <body>
     <div class="header">
-        <span>Лотерея</span>
-        <span class="balance">💰 <span id="balance-val">100</span> монет</span>
+        <div class="user-info">🎟 <span id="user-name">Игрок</span></div>
+        <div class="balance">💰 <span id="balance-val">100</span></div>
     </div>
+
+    <div class="tabs">
+        <div class="tab active" onclick="selectTier('bronze')" id="tab-bronze">🥉 Новичок<span>20 монет</span></div>
+        <div class="tab" onclick="selectTier('silver')" id="tab-silver">🥈 Удача<span>50 монет</span></div>
+        <div class="tab" onclick="selectTier('gold')" id="tab-gold">🥇 VIP<span>150 монет</span></div>
+    </div>
+
     <div>
-        <div class="ticket-container">
-            <div class="prize-layer" id="prize-layer">
+        <div class="ticket-container theme-bronze" id="ticket-box">
+            <div class="prize-layer">
                 <div class="symbols" id="symbols">🍒 🍋 🍇</div>
                 <div class="prize-text" id="prize-text">Попробуйте еще раз</div>
             </div>
@@ -92,18 +87,54 @@
         </div>
         <div class="hint" id="hint-text">Потрите билет пальцем!</div>
     </div>
-    <div class="controls">
-        <button id="buy-btn" onclick="buyTicket()">Новый билет (20 монет)</button>
-        <button id="bonus-btn" onclick="getBonus()" style="display: none; background-color: #28a745;">Получить бесплатные 100 монет</button>
-    </div>
-        <script>
-        const tg = window.Telegram ? window.Telegram.WebApp : null;
-        if (tg) tg.expand();
 
-        const TICKET_PRICE = 20;
+    <div class="controls">
+        <button id="buy-btn" onclick="buyTicket()">Купить билет (20 монет)</button>
+        <button id="bonus-btn" onclick="getBonus()" style="display: none; background-color: #28a745;">🎁 Бонус: +100 монет</button>
+    </div>
+    <script>
+        const tg = window.Telegram ? window.Telegram.WebApp : null;
+        if (tg) {
+            tg.expand();
+            if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+                document.getElementById('user-name').innerText = tg.initDataUnsafe.user.first_name;
+            }
+        }
+
+        const tiers = {
+            bronze: {
+                price: 20, theme: 'theme-bronze', coverColor: '#9aa5b1',
+                outcomes: [
+                    { symbols: '💎 💎 💎', prize: 150, text: 'ДЖЕКПОТ! +150', weight: 5 },
+                    { symbols: '🍒 🍒 🍒', prize: 40, text: 'Выигрыш +40!', weight: 25 },
+                    { symbols: '🍋 🍋 🍋', prize: 20, text: 'Окупился! +20', weight: 30 },
+                    { symbols: '🍀 💣 🍋', prize: 0, text: 'Пусто...', weight: 40 }
+                ]
+            },
+            silver: {
+                price: 50, theme: 'theme-silver', coverColor: '#b8c2cc',
+                outcomes: [
+                    { symbols: '👑 👑 👑', prize: 500, text: 'СУПЕРПРИЗ! +500', weight: 5 },
+                    { symbols: '💰 💰 💰', prize: 120, text: 'Выигрыш +120!', weight: 25 },
+                    { symbols: '🔔 🔔 🔔', prize: 50, text: 'Окупился! +50', weight: 25 },
+                    { symbols: '💣 🍋 💣', prize: 0, text: 'Не повезло...', weight: 45 }
+                ]
+            },
+            gold: {
+                price: 150, theme: 'theme-gold', coverColor: '#e6c25a',
+                outcomes: [
+                    { symbols: '🚀 🚀 🚀', prize: 2000, text: 'МЕГА ДЖЕКПОТ! +2000', weight: 4 },
+                    { symbols: '💎 💎 💎', prize: 400, text: 'Крупный куш! +400', weight: 22 },
+                    { symbols: '👑 👑 👑', prize: 150, text: 'Окупился! +150', weight: 24 },
+                    { symbols: '💣 💣 💣', prize: 0, text: 'Сгорел...', weight: 50 }
+                ]
+            }
+        };
+
+        let currentTier = 'bronze';
         let balance = parseInt(localStorage.getItem('scratch_balance')) || 100;
         let currentPrize = 0;
-        let isRevealed = false;
+        let isRevealed = true;
         let isDrawing = false;
         let lastHapticTime = 0;
 
@@ -114,31 +145,41 @@
         const bonusBtn = document.getElementById('bonus-btn');
         const hintText = document.getElementById('hint-text');
 
-        const outcomes = [
-            { symbols: '💎 💎 💎', prize: 200, text: 'ДЖЕКПОТ! +200', weight: 5 },
-            { symbols: '🍒 🍒 🍒', prize: 50, text: 'Выигрыш +50!', weight: 20 },
-            { symbols: '🍋 🍋 🍋', prize: 20, text: 'Окупился! +20', weight: 30 },
-            { symbols: '🍀 💣 🍋', prize: 0, text: 'Не повезло...', weight: 45 }
-        ];
+        function selectTier(tierKey) {
+            if (!isRevealed) return;
+            currentTier = tierKey;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById('tab-' + tierKey).classList.add('active');
+            
+            const box = document.getElementById('ticket-box');
+            box.className = 'ticket-container ' + tiers[tierKey].theme;
+            updateUI();
+        }
 
         function updateUI() {
+            const price = tiers[currentTier].price;
             balanceEl.innerText = balance;
             localStorage.setItem('scratch_balance', balance);
-            if (balance < TICKET_PRICE && isRevealed) {
+            
+            buyBtn.innerText = `Купить билет (${price} монет)`;
+            
+            if (balance < 20 && isRevealed) {
                 buyBtn.style.display = 'none';
                 bonusBtn.style.display = 'block';
             } else {
                 buyBtn.style.display = 'block';
                 bonusBtn.style.display = 'none';
-                buyBtn.disabled = !isRevealed;
+                buyBtn.disabled = !isRevealed || balance < price;
             }
         }
 
         function generateTicket() {
-            const totalWeight = outcomes.reduce((sum, item) => sum + item.weight, 0);
+            const list = tiers[currentTier].outcomes;
+            const totalWeight = list.reduce((sum, item) => sum + item.weight, 0);
             let random = Math.random() * totalWeight;
-            let selected = outcomes[outcomes.length - 1];
-            for (let item of outcomes) {
+            let selected = list[list.length - 1];
+
+            for (let item of list) {
                 if (random < item.weight) { selected = item; break; }
                 random -= item.weight;
             }
@@ -152,20 +193,21 @@
             canvas.style.opacity = '1';
             canvas.style.transition = 'none';
             ctx.globalCompositeOperation = 'source-over';
-            ctx.fillStyle = '#9aa5b1';
+            ctx.fillStyle = tiers[currentTier].coverColor;
             ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.fillStyle = '#3e4c59';
-            ctx.font = 'bold 22px sans-serif';
+            ctx.fillStyle = '#222222';
+            ctx.font = 'bold 20px sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText('СТЕРЕТЬ ЗДЕСЬ', canvas.width / 2, canvas.height / 2 + 8);
+            ctx.fillText('СТЕРЕТЬ ЗДЕСЬ', canvas.width / 2, canvas.height / 2 + 7);
             ctx.globalCompositeOperation = 'destination-out';
             hintText.innerText = 'Потрите защитный слой пальцем!';
             updateUI();
         }
 
         function buyTicket() {
-            if (balance >= TICKET_PRICE && isRevealed) {
-                balance -= TICKET_PRICE;
+            const price = tiers[currentTier].price;
+            if (balance >= price && isRevealed) {
+                balance -= price;
                 generateTicket();
                 initScratchLayer();
             }
@@ -174,7 +216,6 @@
         function getBonus() {
             balance += 100;
             updateUI();
-            buyTicket();
         }
 
         function getPos(e) {
@@ -189,7 +230,7 @@
             e.preventDefault();
             const pos = getPos(e);
             ctx.beginPath();
-            ctx.arc(pos.x, pos.y, 24, 0, Math.PI * 2);
+            ctx.arc(pos.x, pos.y, 25, 0, Math.PI * 2);
             ctx.fill();
             const now = Date.now();
             if (now - lastHapticTime > 60 && tg && tg.HapticFeedback) {
@@ -217,10 +258,13 @@
             canvas.style.opacity = '0';
             if (currentPrize > 0) {
                 balance += currentPrize;
-                hintText.innerText = `Поздравляем! Начислено ${currentPrize} монет!`;
+                hintText.innerText = `🎉 Выигрыш: +${currentPrize} монет!`;
                 if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+                if (typeof confetti === 'function') {
+                    confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 } });
+                }
             } else {
-                hintText.innerText = 'Повезет в следующий раз!';
+                hintText.innerText = 'Пустой билет. Попробуйте еще!';
                 if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
             }
             updateUI();
@@ -233,6 +277,7 @@
         canvas.addEventListener('touchmove', scratch);
         window.addEventListener('touchend', () => { isDrawing = false; });
 
+        // Стартовый бесплатный билет
         generateTicket();
         initScratchLayer();
     </script>
